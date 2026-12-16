@@ -1,0 +1,15 @@
+{
+  "name": "qingshiji",
+  "version": "1.0.0",
+  "private": true,
+  "description": "轻食记 - 饮食热量记录 PWA (含用户系统后端)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=20 <21"
+  },
+  "dependencies": {}
+}

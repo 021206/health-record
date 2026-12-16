@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="大姜饮食">
+  <meta name="theme-color" content="#00c16e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <title>大姜饮食 - 饮食热量记录</title>
+</head>
+<body>
+
+  <!-- 登录/注册 -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">🥗</div>
+      <div class="auth-title">大姜饮食</div>
+      <div class="auth-sub">记录饮食热量 · 拍照识别 · 多设备同步</div>
+      <div class="seg" id="auth-tabs" style="margin:18px 0 14px">
+        <button data-tab="login" class="active">登录</button>
+        <button data-tab="register">注册</button>
+      </div>
+      <div class="form-row"><input class="form-input" id="auth-username" placeholder="用户名（2-20位）" autocomplete="username"></div>
+      <div class="form-row"><input class="form-input" id="auth-password" type="password" placeholder="密码（至少6位）" autocomplete="current-password"></div>
+      <div class="form-row" id="auth-password2-row" style="display:none"><input class="form-input" id="auth-password2" type="password" placeholder="确认密码" autocomplete="new-password"></div>
+      <button class="primary-btn" id="auth-submit">登 录</button>
+      <div class="ai-tip" id="auth-error" style="color:var(--pink)"></div>
+      <button class="auth-guest" id="auth-guest">暂不登录，本地使用 ›</button>
+    </div>
+  </div>
+
+  <!-- 顶部 -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <span class="icon-btn" id="btn-stats" title="统计">📊</span>
+      <button class="topbar-title" id="btn-date"><span id="date-label">今天</span><span class="chev">▼</span></button>
+      <span class="icon-btn" id="btn-settings" title="设置">⚙️</span>
+    </div>
+    <div class="weekstrip" id="weekstrip"></div>
+  </header>
+
+  <!-- 热量总览 -->
+  <section class="card">
+    <div class="section-head">
+      <div class="section-title">🏠 自定义饮食</div>
+      <button class="section-link" id="btn-plan">每日规划 ›</button>
+    </div>
+    <div class="summary-grid">
+      <div class="sum-side">
+        <div class="sum-label">饮食摄入</div>
+        <div class="sum-value" id="sum-intake">0</div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="148" height="148">
+          <circle cx="74" cy="74" r="62" stroke="#eef0ef" stroke-width="11" fill="none"/>
+          <circle id="ring-fg" cx="74" cy="74" r="62" stroke="#00c16e" stroke-width="11" fill="none"
+                  stroke-linecap="round" stroke-dasharray="389.5" stroke-dashoffset="389.5"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-label" id="ring-label">还可以吃(千卡)</div>
+          <div class="ring-value" id="ring-value">2000</div>
+          <div class="ring-sub" id="ring-sub">推荐预算 2000</div>
+        </div>
+      </div>
+      <div class="sum-side">
+        <div class="sum-label">运动消耗</div>
+        <div class="sum-value" id="sum-exercise">0</div>
+      </div>
+    </div>
+    <div class="macros">
+      <div class="macro carb">
+        <div class="macro-name">碳水化合物</div>
+        <div class="macro-bar"><div class="macro-fill" id="bar-carb"></div></div>
+        <div class="macro-val" id="val-carb">0 / 0克</div>
+      </div>
+      <div class="macro protein">
+        <div class="macro-name">蛋白质</div>
+        <div class="macro-bar"><div class="macro-fill" id="bar-protein"></div></div>
+        <div class="macro-val" id="val-protein">0 / 0克</div>
+      </div>
+      <div class="macro fat">
+        <div class="macro-name">脂肪</div>
+        <div class="macro-bar"><div class="macro-fill" id="bar-fat"></div></div>
+        <div class="macro-val" id="val-fat">0 / 0克</div>
+      </div>
+    </div>
+    <button class="deficit-pill" id="btn-deficit">🔥 今日热量缺口 — <span class="arrow">›</span></button>
+    <button class="advice-btn" id="btn-advice">🍽️ 今日饮食建议</button>
+  </section>
+
+  <!-- 餐次 -->
+  <div id="meals"></div>
+
+  <!-- 运动记录 -->
+  <section class="card" id="exercise-card">
+    <div class="meal-head">
+      <div><span class="meal-name">运动</span><span class="meal-suggest">记录消耗，可以吃更多</span></div>
+      <div class="meal-kcal"><span id="exercise-kcal">0</span> <span class="unit">千卡</span></div>
+    </div>
+    <div id="exercise-list"></div>
+    <button class="meal-add" data-add-exercise>+ 记录运动</button>
+  </section>
+
+  <!-- 底部导航 -->
+  <nav class="bottom-nav">
+    <button class="nav-item add" data-meal="breakfast"><span class="ico">🍳</span>+早餐</button>
+    <button class="nav-item add" data-meal="lunch"><span class="ico">🍜</span>+午餐</button>
+    <button class="nav-item add" data-meal="dinner"><span class="ico">🍲</span>+晚餐</button>
+    <button class="nav-item add" data-meal="snack"><span class="ico">🍎</span>+加餐</button>
+    <button class="nav-item" id="nav-exercise"><span class="ico">🏃</span>+运动</button>
+  </nav>
+
+  <!-- 遮罩与弹层 -->
+  <div class="sheet-mask" id="mask"></div>
+
+  <!-- 添加食物 -->
+  <div class="sheet" id="sheet-add">
+    <div class="sheet-head">
+      <span class="sheet-title" id="add-title">添加食物</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="quick-bar">
+        <button class="quick-btn ai" id="quick-ai">🤖 算热量</button>
+        <button class="quick-btn text" id="quick-text">✏️ 文字</button>
+        <button class="quick-btn photo" id="quick-photo">📷 拍照</button>
+      </div>
+      <div class="search-box"><input class="search-input" id="search-input" placeholder="搜索食物，如：鸡胸肉"></div>
+      <div class="cat-tabs" id="cat-tabs"></div>
+      <div id="food-list"></div>
+      <div id="ai-estimate"></div>
+    </div>
+  </div>
+
+  <!-- 数量选择 -->
+  <div class="sheet" id="sheet-qty">
+    <div class="sheet-head">
+      <span class="sheet-title">选择分量</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="qty-hero">
+        <div class="food-icon" id="qty-icon">🍚</div>
+        <div class="name" id="qty-name"></div>
+        <div class="base" id="qty-base"></div>
+      </div>
+      <div class="qty-row" id="qty-chips"></div>
+      <div class="qty-custom">
+        <input type="number" id="qty-input" inputmode="decimal" min="0">
+        <span class="unit" id="qty-unit">克</span>
+      </div>
+      <div class="qty-result" id="qty-result"></div>
+      <button class="primary-btn" id="qty-confirm">加入记录</button>
+    </div>
+  </div>
+
+  <!-- 自定义食物 -->
+  <div class="sheet" id="sheet-custom">
+    <div class="sheet-head">
+      <span class="sheet-title">自定义食物</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row"><label class="form-label">食物名称 *</label><input class="form-input" id="cf-name" placeholder="如：外婆红烧肉"></div>
+      <div class="form-row"><label class="form-label">热量（千卡 / 100克）*</label><input class="form-input" id="cf-kcal" type="number" inputmode="decimal" placeholder="如：250"></div>
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">蛋白质（克/100克）</label><input class="form-input" id="cf-p" type="number" inputmode="decimal" placeholder="0"></div>
+        <div class="form-row"><label class="form-label">碳水（克/100克）</label><input class="form-input" id="cf-c" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div class="form-row"><label class="form-label">脂肪（克/100克）</label><input class="form-input" id="cf-f" type="number" inputmode="decimal" placeholder="0"></div>
+      <button class="primary-btn" id="cf-save">保存并添加</button>
+      <div style="height:14px"></div>
+      <div id="custom-list"></div>
+    </div>
+  </div>
+
+  <!-- 拍照识别 -->
+  <div class="sheet" id="sheet-photo">
+    <div class="sheet-head">
+      <span class="sheet-title">📷 拍照识别</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div id="photo-area">
+        <div class="photo-placeholder" id="photo-placeholder">点击下方按钮拍摄或从相册选择食物照片<br>将自动识别食物并估算热量</div>
+        <img class="photo-preview" id="photo-preview" style="display:none" alt="食物照片">
+      </div>
+      <div id="recog-result"></div>
+      <div class="ai-tip" id="ai-tip"></div>
+      <div class="photo-actions">
+        <label class="primary-btn photo-btn" id="btn-take-photo">📸 拍照<input type="file" id="photo-input" accept="image/*" capture="environment"></label>
+        <label class="primary-btn ghost photo-btn" id="btn-pick-photo">🖼️ 从相册选择<input type="file" id="photo-input-gallery" accept="image/*"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 算热量（AI文字） -->
+  <div class="sheet" id="sheet-ai">
+    <div class="sheet-head">
+      <span class="sheet-title">🤖 AI 算热量</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row">
+        <label class="form-label">描述你吃的食物，如「一碗牛肉面，加了个蛋」</label>
+        <input class="form-input" id="ai-input" placeholder="用一句话描述食物">
+      </div>
+      <button class="primary-btn" id="ai-run">开始估算</button>
+      <div style="height:14px"></div>
+      <div id="ai-result"></div>
+      <div class="ai-tip" id="ai-sheet-tip"></div>
+    </div>
+  </div>
+
+  <!-- 每日规划 / 设置 -->
+  <div class="sheet" id="sheet-settings">
+    <div class="sheet-head">
+      <span class="sheet-title">⚙️ 每日规划与设置</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="link-row" id="account-row" style="display:none">
+        <span>👤 当前账号</span>
+        <span><span class="val" id="account-name"></span> <button class="auth-guest" id="btn-logout" style="color:var(--pink)">退出登录</button></span>
+      </div>
+      <button class="primary-btn" id="btn-gologin" style="display:none;background:#fff;color:var(--green-dark);border:1.5px solid var(--green);margin-bottom:14px">☁️ 登录账号，多设备同步记录</button>
+      <div class="form-row"><label class="form-label">每日热量预算（千卡）</label><input class="form-input" id="set-budget" type="number" inputmode="numeric"></div>
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">碳水目标（克）</label><input class="form-input" id="set-carb" type="number"></div>
+        <div class="form-row"><label class="form-label">蛋白质目标（克）</label><input class="form-input" id="set-protein" type="number"></div>
+      </div>
+      <div class="form-row"><label class="form-label">脂肪目标（克）</label><input class="form-input" id="set-fat" type="number"></div>
+
+      <div class="form-row"><label class="form-label">基础代谢 BMR（千卡）— 留空则按身体数据估算，也可手动填写</label><input class="form-input" id="set-bmr" type="number" inputmode="numeric" placeholder="自动估算"></div>
+
+      <div class="section-title" style="margin:18px 0 10px">🧮 按身体数据自动计算</div>
+      <div class="form-row"><label class="form-label">性别</label>
+        <div class="seg" id="set-sex"><button data-v="male">男</button><button data-v="female">女</button></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">年龄</label><input class="form-input" id="set-age" type="number" placeholder="28"></div>
+        <div class="form-row"><label class="form-label">身高（cm）</label><input class="form-input" id="set-height" type="number" placeholder="170"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label class="form-label">体重（kg）</label><input class="form-input" id="set-weight" type="number" placeholder="65"></div>
+        <div class="form-row"><label class="form-label">目标</label>
+          <select class="form-select" id="set-goal">
+            <option value="lose">减脂（-400千卡）</option>
+            <option value="keep" selected>保持</option>
+            <option value="gain">增肌（+300千卡）</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row"><label class="form-label">活动量</label>
+        <select class="form-select" id="set-activity">
+          <option value="1.2">久坐（办公室）</option>
+          <option value="1.375" selected>轻度活动（每周1-3次运动）</option>
+          <option value="1.55">中度活动（每周3-5次运动）</option>
+          <option value="1.725">高度活动（每周6-7次运动）</option>
+        </select>
+      </div>
+      <button class="primary-btn" id="btn-calc" style="background:#4f6ef7">自动计算并填入目标</button>
+
+      <div class="section-title" style="margin:22px 0 10px">🏋️ 营养素计算法</div>
+      <div class="ai-tip" style="text-align:left;line-height:1.9">每日目标克数 = 体重(kg) × 系数（按每周运动总时长选档）：<br>碳水 2.2~3.5 · 蛋白质 1.4~1.8 · 脂肪 0.8~1.1<br>女生碳水系数下调 0.3<br>热量 = 碳水×4 + 蛋白×4 + 脂肪×9（kcal/g）</div>
+
+      <button class="primary-btn" id="btn-save-settings">保存设置</button>
+      <div style="height:12px"></div>
+      <button class="primary-btn" id="btn-export" style="background:#fff;color:var(--green-dark);border:1.5px solid var(--green)">📤 导出全部数据(JSON)</button>
+      <div style="height:12px"></div>
+      <button class="primary-btn" id="btn-clear" style="background:var(--pink-light);color:var(--pink)">🗑 清空全部数据</button>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="sheet" id="sheet-stats">
+    <div class="sheet-head">
+      <span class="sheet-title">📊 近 7 日统计</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="mini-bars" id="stats-bars"></div>
+      <div style="height:16px"></div>
+      <div id="stats-detail"></div>
+    </div>
+  </div>
+
+  <!-- 饮食建议 -->
+  <div class="sheet" id="sheet-advice">
+    <div class="sheet-head">
+      <span class="sheet-title">🍽️ 今日饮食建议</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body" id="advice-body"></div>
+  </div>
+
+  <!-- 运动选择 -->
+  <div class="sheet" id="sheet-exercise">
+    <div class="sheet-head">
+      <span class="sheet-title">🏃 记录运动</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row">
+        <label class="form-label">运动时长（分钟），按你的体重估算消耗</label>
+        <div class="qty-row" id="ex-mins-chips"></div>
+        <div class="qty-custom">
+          <input type="number" id="ex-mins" inputmode="numeric" min="1" value="30">
+          <span class="unit">分钟 · 体重 <b id="ex-weight">60</b> kg</span>
+        </div>
+      </div>
+      <button class="meal-add" id="ex-manual-toggle">✏️ 手动填写消耗（手表/App 数据直接写入）</button>
+      <div id="ex-manual-form" style="display:none;margin-top:10px">
+        <div class="form-grid">
+          <div class="form-row"><label class="form-label">运动名称</label><input class="form-input" id="ex-manual-name" placeholder="如：晨跑"></div>
+          <div class="form-row"><label class="form-label">消耗（千卡）</label><input class="form-input" id="ex-manual-kcal" type="number" inputmode="numeric" placeholder="如：350"></div>
+        </div>
+        <button class="primary-btn" id="ex-manual-add">添加运动记录</button>
+      </div>
+      <div style="height:12px"></div>
+      <div class="section-title" style="margin-bottom:6px">热门运动（点击添加）</div>
+      <div id="exercise-db-list"></div>
+    </div>
+  </div>
+
+  <!-- 热量缺口 -->
+  <div class="sheet" id="sheet-deficit">
+    <div class="sheet-head">
+      <span class="sheet-title">🔥 热量缺口</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body" id="deficit-body"></div>
+  </div>
+
+  <!-- 日期选择 -->
+  <div class="sheet" id="sheet-date">
+    <div class="sheet-head">
+      <span class="sheet-title">选择日期</span>
+      <button class="sheet-close" data-close>✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-row"><input class="form-input" type="date" id="date-picker"></div>
+      <button class="primary-btn" id="date-jump">跳转</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
